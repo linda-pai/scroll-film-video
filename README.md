@@ -32,7 +32,11 @@ npm run dev
 | `npm run test:e2e`           | Browser tests. First run `npx playwright install chrome webkit firefox`           |
 | `npm run encode -- clip.mp4` | Turns any clip into the files the site needs (needs [ffmpeg](https://ffmpeg.org)) |
 
-It is a static site. On Vercel, import the repository and deploy: there is nothing to configure.
+## Deploy
+
+It is a static site, and every push to `main` publishes it to GitHub Pages once the checks pass. Turn that on once, under **Settings > Pages > Source: GitHub Actions**.
+
+It also runs from any static host. If the site lives in a folder, build with its full address: `SITE_URL=https://example.com/folder npm run build`. On Vercel, import the repository and deploy.
 
 ## Make it yours
 

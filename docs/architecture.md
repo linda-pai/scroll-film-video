@@ -7,6 +7,7 @@ src/
   config.ts          Text, timings, film files. The only file a client edits
   main.ts            Connects the player to the page
   math.ts            Helpers shared by both
+  paths.ts           Lets the site live in a folder, as on GitHub Pages
   player/            The film. Knows nothing about scrolling or text
     FilmPlayer.ts    Load, test the device, scrub, upgrade, fall back
     FilmScrubber.ts  "Draw the frame at progress p"

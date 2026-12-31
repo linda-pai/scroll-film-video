@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite';
+import { withBase } from '../src/paths.ts';
 import type { FilmConfig } from '../src/types';
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -10,11 +11,9 @@ const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ENTITIES[
  * The words are then in the page source: search engines and screen readers get
  * them, and the page still reads properly if the script never runs.
  */
-export function htmlFromConfig(config: FilmConfig): Plugin {
+export function htmlFromConfig(config: FilmConfig, site: { origin: string; base: string }): Plugin {
   const { page, film, cues, closing, clock } = config;
   const lastSource = film.sources.at(-1);
-  const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const origin = domain ? `https://${domain}` : '';
 
   const slots: Record<string, string> = {
     language: escapeHtml(page.language),
@@ -24,8 +23,11 @@ export function htmlFromConfig(config: FilmConfig): Plugin {
     closingBody: escapeHtml(closing.body),
     scrollLength: String(film.scrollLength),
     poster: escapeHtml(lastSource?.poster ?? ''),
-    // Link previews need a full address. Vercel provides the domain at build time.
-    shareImage: escapeHtml(origin + (lastSource?.poster ?? '')),
+    // Link previews need a full address. Without one, Vite adds the base itself,
+    // as it does for every other image here.
+    shareImage: escapeHtml(
+      site.origin ? site.origin + withBase(lastSource?.poster ?? '', site.base) : (lastSource?.poster ?? ''),
+    ),
     // <source> uses the same first-match-wins rule as film.sources.
     posterSources: film.sources
       .filter((source) => source.media)
@@ -41,7 +43,7 @@ export function htmlFromConfig(config: FilmConfig): Plugin {
       ? `<p class="clock" data-clock aria-hidden="true">${[...clock.from].map((char) => `<span>${escapeHtml(char)}</span>`).join('')}</p>`
       : '',
     closingLinks: closing.links
-      .map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`)
+      .map((link) => `<li><a href="${escapeHtml(withBase(link.href, site.base))}">${escapeHtml(link.label)}</a></li>`)
       .join('\n          '),
   };
 

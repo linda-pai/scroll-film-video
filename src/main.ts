@@ -2,6 +2,7 @@ import { config } from './config';
 import { showLoadProgress, showPauseButton } from './page/controls';
 import { createCues } from './page/cues';
 import { element } from './page/dom';
+import { withBase } from './paths';
 import { choosePlayback, FilmPlayer, type PlayerState } from './player';
 
 /* Wires the player to the page. The player decides what is possible; the page
@@ -13,10 +14,16 @@ const { playback, reason } = choosePlayback();
 const scrollModule = playback === 'scrub' ? import('./page/scroll') : undefined;
 let stopScroll: (() => void) | undefined;
 
+const fromBase = (path: string) => withBase(path, import.meta.env.BASE_URL);
+
 const player = new FilmPlayer({
   stage: element('stage'),
   canvas: element<HTMLCanvasElement>('canvas'),
-  sources: config.film.sources,
+  sources: config.film.sources.map((source) => ({
+    ...source,
+    src: fromBase(source.src),
+    preview: source.preview && fromBase(source.preview),
+  })),
   fps: config.film.fps,
   timeoutMs: config.loading.timeoutSeconds * 1000,
   maxSeekMs: config.loading.maxSeekMs,

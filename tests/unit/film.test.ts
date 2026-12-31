@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { readSiteUrl } from '../../build/siteUrl';
 import { validateConfig } from '../../build/validateConfig';
 import { config } from '../../src/config';
 import { clockText, cueOpacity } from '../../src/page/cues';
+import { withBase } from '../../src/paths';
 import { canvasDensity, coverRect, frameAt, timeOfFrame } from '../../src/player/math';
 
 describe('frames', () => {
@@ -46,6 +48,18 @@ describe('text', () => {
   it('runs the clock with the film', () => {
     const day = { from: '06:20', to: '19:50' };
     expect([0, 0.5, 1].map((p) => clockText(p, day))).toEqual(['06:20', '13:05', '19:50']);
+  });
+});
+
+describe('site address', () => {
+  it('puts the site in a folder when the address has one', () => {
+    const { origin, base } = readSiteUrl({ SITE_URL: 'https://name.github.io/repo' });
+    expect(origin + withBase('/?mode=loop', base)).toBe('https://name.github.io/repo/?mode=loop');
+  });
+
+  it('uses the root by default, and leaves outside links alone', () => {
+    expect(readSiteUrl({})).toEqual({ origin: '', base: '/' });
+    expect(withBase('https://example.com/', '/repo/')).toBe('https://example.com/');
   });
 });
 
