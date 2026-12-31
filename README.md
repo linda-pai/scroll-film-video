@@ -2,6 +2,8 @@
 
 A film that moves as you scroll, forwards and backwards, with text timed to the picture. One MP4, drawn frame by frame, with a fallback for every device.
 
+**[See it live](https://linda-pai.github.io/scroll-film-video/)**
+
 ![Scrolling through Casa Solana: the sun crosses a terracotta courtyard from dawn to dusk while three blocks of text fade in and out](docs/media/casa-solana.webp)
 
 The included film is **Casa Solana**: one courtyard, one day of sun. Scrolling is the passing of time, and the stair's shadow is the clock.
