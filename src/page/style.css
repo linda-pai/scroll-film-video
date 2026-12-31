@@ -1,0 +1,334 @@
+/* Marcellus: flared capitals drawn from Roman inscriptions. The text is meant to
+   read as if cut into the wall. */
+@import "@fontsource/marcellus/latin.css";
+
+:root {
+  --ink: #fdf3ec;
+  --night: #15080a; /* the courtyard floor in the last frame */
+  --shade: 58 14 10; /* the wall in shadow, used to tint behind text */
+  --edge: clamp(1.25rem, 4.5vw, 4.5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--night);
+  color: var(--ink);
+  font:
+    400 clamp(1.125rem, 1.4vw, 1.5rem) / 1.5 Marcellus,
+    Georgia,
+    serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ── Base layout ──────────────────────────────────────────────────────────
+   The page with no script, and both fallbacks: a full-screen picture that stays
+   put while the text scrolls over it. */
+
+.film {
+  position: relative;
+}
+
+/* CSS sticky, not ScrollTrigger's pin: the browser does it off the main thread,
+   so it cannot jitter while a frame is being decoded. */
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh; /* tallest the screen gets, so phone toolbars never resize it */
+  overflow: hidden;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+canvas.layer {
+  visibility: hidden;
+}
+
+/* The decoding <video>. Not display:none and not outside the page: browsers may
+   then stop painting it, and an unpainted frame is never reported. */
+.film-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+
+/* Keeps the text readable over the brightest frames of any film. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(var(--shade) / 0.62), rgb(var(--shade) / 0.3) 34%, transparent 58%);
+}
+
+.cues {
+  position: relative;
+  margin-top: -100vh;
+  margin-top: -100lvh; /* pulls the text up over the stage */
+}
+
+.cue {
+  min-height: 100vh;
+  min-height: 100svh; /* shortest the screen gets, so text is never cut off */
+  padding: 21vh var(--edge) 6rem;
+}
+
+.cue :is(h1, h2) {
+  max-width: 8.5em;
+  font-size: clamp(2.5rem, 4.9vw, 5.5rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.cue p {
+  max-width: 25em;
+  margin-top: 1.25em;
+  text-wrap: pretty;
+}
+
+.clock,
+.hint,
+.preloader,
+.pause {
+  position: absolute;
+  bottom: calc(100lvh - 100svh + 1.75rem + env(safe-area-inset-bottom));
+}
+
+.clock {
+  right: var(--edge);
+  font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+  line-height: 1;
+}
+
+/* Marcellus has no fixed-width numerals, so each digit gets its own slot. */
+.clock span {
+  display: inline-block;
+  width: 0.66em;
+  text-align: center;
+}
+
+.clock span:nth-child(3) {
+  width: 0.3em;
+}
+
+.hint,
+.preloader {
+  left: var(--edge);
+  line-height: 1.5rem;
+}
+
+.clock,
+.hint,
+.preloader {
+  visibility: hidden;
+}
+
+/* ── Loading ──────────────────────────────────────────────────────────────── */
+
+[data-playback="loading"] {
+  overflow: hidden; /* no scrolling until there is a film to scroll */
+}
+
+[data-playback="loading"] .preloader {
+  visibility: visible;
+}
+
+.preloader {
+  --loaded: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.preloader-line {
+  width: min(14rem, 40vw);
+  height: 1px;
+  background: rgb(253 243 236 / 0.35);
+}
+
+.preloader-line::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(var(--loaded));
+  transform-origin: left;
+  transition: transform 0.25s ease-out;
+}
+
+/* ── Scrubbing ────────────────────────────────────────────────────────────
+   Same elements: .film grows tall, and the text blocks stack in one place.
+   Loading shares the layout, so nothing moves when the film takes over. */
+
+:is([data-playback="loading"], [data-playback="scrub"]) {
+  & .film {
+    height: calc((var(--scroll-length) + 1) * 100vh);
+    height: calc((var(--scroll-length) + 1) * 100lvh);
+  }
+
+  & .cues {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    pointer-events: none;
+  }
+
+  & .cue {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Hidden until the first progress update, so no later block flashes up. */
+  & .cue:not(:first-child) {
+    opacity: 0;
+  }
+}
+
+[data-playback="scrub"] :is(canvas.layer, .clock, .hint) {
+  visibility: visible;
+}
+
+/* ── Playing loop ─────────────────────────────────────────────────────────── */
+
+[data-playback="loop"] .film-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+}
+
+[data-playback="loop"] .shade {
+  z-index: 1; /* the video is added after it in the page */
+}
+
+.pause {
+  right: var(--edge);
+  z-index: 2;
+  padding: 0.6em 1.1em;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: rgb(var(--shade) / 0.55);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The text scrolls over the stage, so let clicks reach the button. */
+[data-playback="loop"] .cues {
+  pointer-events: none;
+}
+
+/* ── End of the page ──────────────────────────────────────────────────────── */
+
+.closing {
+  position: relative;
+  padding: 6rem var(--edge) 4rem;
+  background: var(--night);
+}
+
+.closing p {
+  max-width: 24em;
+  font-size: clamp(1.375rem, 2vw, 1.875rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.closing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+  margin-top: 2.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.closing a {
+  display: inline-block;
+  padding-block: 0.6rem; /* a comfortable size to tap */
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+.closing a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.debug {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font:
+    12px / 1.6 ui-monospace,
+    Menlo,
+    monospace;
+  pointer-events: none;
+}
+
+/* ── Upright phones ───────────────────────────────────────────────────────
+   The 9:16 film leaves the floor clear, so the text sits there. */
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .shade {
+    background: linear-gradient(to top, rgb(20 8 10 / 0.78), rgb(20 8 10 / 0.45) 32%, transparent 52%);
+  }
+
+  .cue {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-block: 6rem calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .cue p {
+    margin-top: 0.75em;
+  }
+}
+
+/* Short windows: a phone on its side. */
+@media (max-height: 500px) {
+  .cue {
+    padding-top: 12vh;
+  }
+
+  .cue :is(h1, h2) {
+    font-size: 2.25rem;
+  }
+
+  .cue p {
+    max-width: 19em;
+    margin-top: 0.6em;
+    font-size: 1rem;
+  }
+}

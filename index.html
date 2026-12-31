@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:image" content="{{shareImage}}" />
+    <meta name="theme-color" content="#240b0a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/page/style.css" />
+  </head>
+  <body>
+    <main>
+      <!--
+        .film is tall and gives the page its scroll distance. .stage sticks to
+        the screen while .film scrolls past. Without JavaScript .film is only as
+        tall as its text: a still picture with the words scrolling over it.
+      -->
+      <section class="film" data-film style="--scroll-length: {{scrollLength}}">
+        <div class="stage" data-stage>
+          <picture>
+            {{posterSources}}
+            <img class="layer" src="{{poster}}" alt="" fetchpriority="high" />
+          </picture>
+          <canvas class="layer" data-canvas aria-hidden="true"></canvas>
+          <div class="shade" aria-hidden="true"></div>
+          {{clock}}
+          <p class="hint" data-hint aria-hidden="true">{{scrollHint}}</p>
+          <button class="pause" type="button" data-pause hidden>Pause film</button>
+          <div class="preloader" data-preloader role="progressbar" aria-label="Loading film"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="preloader-line"></span>
+            <span class="preloader-count" data-preloader-count>0%</span>
+          </div>
+        </div>
+
+        <div class="cues">
+          {{cues}}
+        </div>
+      </section>
+
+      <footer class="closing">
+        <p>{{closingBody}}</p>
+        <ul>
+          {{closingLinks}}
+        </ul>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
